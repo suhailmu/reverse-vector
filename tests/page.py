@@ -49,7 +49,7 @@ def steps(pg, name, check, errors):
 
     about = pg.inner_text("#about") if pg.locator("#about").count() else ""
     links = pg.evaluate("[...document.querySelectorAll('a[href^=http]')].map(a=>a.href)")
-    check(all(any(part in l for l in links) for part in ("huggingface.co/sentence-transformers-testing/stsb-bert-tiny", "github.com/suhailmu/reverse-vector", "suhailmughal.com")), f"links to the model, the code and the articles {links}")
+    check(all(any(part in l for l in links) for part in ("huggingface.co/sentence-transformers-testing/stsb-bert-tiny", "github.com/suhailmu/reverse-vector", "suhailmughal.com/p/what-is-an-embedding")), f"links to the model, the code and the article {links}")
     all_, short, middle, long_, stay = found_in("change_10.csv"), found_in("change_10.csv", 3, 5), found_in("change_10.csv", 6, 8), found_in("change_10.csv", 9, 12), found_in("stay_10.csv")
     said = (f"{all_[1]} phrases", f"{all_[0]} were found exactly", f"all {short[1]} with 3 to 5 words", f"{middle[0]} of {middle[1]} with 6 to 8 words", f"{long_[0]} of {long_[1]} with 9 to 12 words", f"{stay[0]} of {stay[1]}")
     check(short[0] == short[1] and all(x in about for x in said), f"the results on the page are those of the files: {said}")

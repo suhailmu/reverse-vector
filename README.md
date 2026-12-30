@@ -8,6 +8,8 @@ A small AI model turns a phrase into 128 numbers, called a vector or an embeddin
 
 Everything runs in the browser, in C++ compiled to WebAssembly. The page is one file of 7 MB that also opens from disk without the internet (`index.html` in this folder). What you type is not sent anywhere. A link can start a run: `#phrase=rain+again&attempts=10&words=stay&run`. Browsers do not send the part after `#` to the website.
 
+The article that explains it: [What Is an Embedding?](https://www.suhailmughal.com/p/what-is-an-embedding?no_cover=true)
+
 By **Suhail Mughal** · [suhailmughal.com](https://suhailmughal.com/?no_cover=true) · [LinkedIn](https://www.linkedin.com/in/suhail-mughal/)
 
 ## Build and Test
