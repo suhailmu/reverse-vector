@@ -44,6 +44,7 @@ def steps(pg, name, check, errors):
     done = lambda t=60000: pg.wait_for_function("/^(Found|Not found)/.test(document.getElementById('status').textContent)", timeout=t)
     rows = lambda: pg.evaluate("[...document.querySelectorAll('#history tr')].map(r=>[...r.cells].map(c=>c.textContent))")
     pg.goto(PAGE); ready()
+    check(pg.input_value("#phrase") == "ineluctable modality of the visible", f"the page starts with the line by Joyce: {pg.input_value('#phrase')!r}")
     check(pg.locator(".sheet").count() == 6 and pg.is_enabled("#play") and not pg.is_enabled("#again"), "ready, six empty sheets")
     check(pg.evaluate("document.documentElement.scrollWidth<=innerWidth"), "nothing is wider than the window")
 
