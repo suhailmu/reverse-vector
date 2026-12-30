@@ -6,7 +6,7 @@ A small AI model turns a phrase into 128 numbers, called a vector or an embeddin
 
 ![The page during one run: six attempts write their guesses by hand until the hidden phrase is found](docs/images/run.gif)
 
-Everything runs in the browser, in C++ compiled to WebAssembly. The page is one file of 7 MB that also opens from disk without the internet (`index.html` in this folder). The phrase is not sent anywhere. A link can start a run: `?phrase=rain+again&attempts=10&words=stay&run`.
+Everything runs in the browser, in C++ compiled to WebAssembly. The page is one file of 7 MB that also opens from disk without the internet (`index.html` in this folder). What you type is not sent anywhere. A link can start a run: `#phrase=rain+again&attempts=10&words=stay&run`. Browsers do not send the part after `#` to the website.
 
 By **Suhail Mughal** · [suhailmughal.com](https://suhailmughal.com) · [LinkedIn](https://www.linkedin.com/in/suhail-mughal/)
 
@@ -22,7 +22,7 @@ build/solve models/tiny.rvm tests/phrases.txt 10 change 25 results/change_10.csv
 
 ## How Often It Works
 
-The test used 100 phrases that were not used for tuning, with 25 generations at most; the limit was lowered from 40 after a first run had started and before any result was seen. With ten attempts, 67 of 100 were found exactly: all 25 with 3 to 5 words, 36 of 45 with 6 to 8 words, and 6 of 30 with 9 to 12 words. When a word could not be changed after it was written, 7 of 100 were found. Details and failed predictions are in `HYPOTHESES.md`.
+The test used 100 phrases that were not used for tuning, with 25 generations at most; the limit was lowered from 40 after a first run had started and before any result was seen. With ten attempts, 67 of 100 were found exactly: all 25 with 3 to 5 words, 36 of 45 with 6 to 8 words, and 6 of 30 with 9 to 12 words. When a word could not be changed after it was written, 7 of 100 were found; that setting cannot write words that the model reads in pieces, and 34 of the phrases have one. With one attempt, the search found 54 with this model, and 98 and 63 with two larger models that are slower to search (`paraphrase-MiniLM-L3-v2` and `all-MiniLM-L6-v2`). Details and failed predictions are in `HYPOTHESES.md`.
 
 ## Folders
 

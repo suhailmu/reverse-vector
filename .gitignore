@@ -3,3 +3,5 @@ web/dist/
 models/
 .DS_Store
 __pycache__/
+publish/out/
+publish/out-print/

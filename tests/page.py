@@ -53,6 +53,8 @@ def steps(pg, name, check, errors):
     all_, short, middle, long_, stay = found_in("change_10.csv"), found_in("change_10.csv", 3, 5), found_in("change_10.csv", 6, 8), found_in("change_10.csv", 9, 12), found_in("stay_10.csv")
     said = (f"{all_[1]} phrases", f"{all_[0]} were found exactly", f"all {short[1]} with 3 to 5 words", f"{middle[0]} of {middle[1]} with 6 to 8 words", f"{long_[0]} of {long_[1]} with 9 to 12 words", f"{stay[0]} of {stay[1]}")
     check(short[0] == short[1] and all(x in about for x in said), f"the results on the page are those of the files: {said}")
+    note = pg.locator("section:has(#bullseye) .note").inner_text()
+    check(all(c in note for c in ("Green:", "Blue:", "Gray:")), f"the circle explains the three colors of its dots: {note[:70]!r}")
     by = pg.inner_text("#by") if pg.locator("#by").count() else ""
     check("Suhail Mughal" in by and all(any(x in l for l in links) for x in ("https://www.linkedin.com/in/suhail-mughal/", "https://suhailmughal.com")), f"the author, with website and LinkedIn: {by!r}")
     check("stsb-bert-tiny" in about and "30,522" in about and "27,480" in about, "the model is named and described")
@@ -131,6 +133,18 @@ def edges(pg, name, check, errors):
     check(errors and all("Abort" in e for e in errors), "the forced failure leaves its own error only"); errors.clear()
     check(ok, f"a worker that cannot start is reported: {text('#status')!r} {text('#problem')!r}")
 
-with ThreadPoolExecutor(4) as pool:
-    lines = [l for r in pool.map(visit, [("wide", 1440, 900, None, steps), ("phone", 390, 844, None, steps), ("calm", 1100, 800, "reduce", steps), ("edges", 1280, 900, None, edges)]) for l in r]
+def links(pg, name, check, errors):
+    # What stands after # stays in the browser. What stands after ? is sent to the website as a part of the address.
+    for sign in "#?":
+        pg.goto("about:blank"); pg.goto(PAGE + sign + "phrase=rain+again&attempts=2&words=stay&speed=fast&run")
+        pg.wait_for_function("/^(Found|Not found)/.test(document.getElementById('status').textContent)||document.getElementById('problem').textContent", timeout=30000)
+        seen = [pg.input_value("#phrase"), pg.input_value("#count"), pg.is_checked("[name=words][value=stay]"), pg.input_value("#speed")]
+        check(seen == ["rain again", "2", True, "fast"], f"a link with {sign} fills in the settings and starts: {seen}, {pg.inner_text('#status')}")
+    pg.goto("about:blank"); pg.goto(PAGE + "#about"); pg.wait_for_function("document.getElementById('status').textContent.startsWith('Ready')", timeout=30000)
+    check(pg.input_value("#phrase") and not pg.inner_text("#problem"), "a link to the explanation still opens the normal page")
+    said = " ".join(pg.inner_text("#about").split()); tiny, l3, l6 = (found_in(f"{f}change_1.csv")[0] for f in ("", "l3_", "l6_"))
+    check(f"found {tiny} of 100 with this model, and {l3} and {l6} with two larger ones" in said, f"the results of the three models are those in the files: {tiny}, {l3}, {l6}"); check("What you type is not sent anywhere" in said, "the page says what is not sent")
+
+with ThreadPoolExecutor(5) as pool:
+    lines = [l for r in pool.map(visit, [("wide", 1440, 900, None, steps), ("phone", 390, 844, None, steps), ("calm", 1100, 800, "reduce", steps), ("edges", 1280, 900, None, edges), ("links", 1280, 900, None, links)]) for l in r]
 print("\n".join(lines)); print(f"page: {len(lines)} checks, {sum(l.startswith('FAIL') for l in lines)} failed"); sys.exit(any(l.startswith("FAIL") for l in lines))

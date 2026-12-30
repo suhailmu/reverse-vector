@@ -55,3 +55,27 @@ What to keep in mind:
 - When words stay, 17 of the 93 misses have all the right words in the wrong order.
 - The 40 development phrases were easier (38 of 40 with 3 attempts), so numbers from them must not be quoted as the result.
 - One model, 100 English phrases by one writer (Codex), 128 numbers at full precision. Rounded or noisy vectors were not tested.
+
+## A later question: does a small model make it easier?
+
+Written on 30 December 2026, before the run. The expectation: embeddings are usually hard to turn back into text, and a small model makes it easier. The same 100 phrases are searched with one attempt and at most 25 generations, with two larger models: `paraphrase-MiniLM-L3-v2` (3 layers, 384 numbers) and `all-MiniLM-L6-v2` (6 layers, 384 numbers). The rules of the search are not changed or tuned for them. The tiny model found 54.
+
+| | Prediction | Counts against it |
+|---|---|---|
+| H7 | Each of the two larger models gives fewer finds than the tiny model | 54 or more for either one |
+
+**Reasons for doubt:** 384 numbers hold more about a text than 128 do, which could make it easier and not harder. Each test also takes about 13 and 25 times as long, so the same number of tests costs more in any case.
+
+**Result: H7 failed.** Neither of the larger models gave fewer finds. The files are `results/change_1.csv`, `results/l3_change_1.csv` and `results/l6_change_1.csv`.
+
+| Model | Found | 3 to 5 words | 6 to 8 words | 9 to 12 words | Different words, pieces and punctuation marks of a missed phrase that are in the closest guess | Texts of 8 words per second on one core | Time on 14 cores |
+|---|---|---|---|---|---|---|---|
+| stsb-bert-tiny, 4.4 million parameters, 128 numbers | 54 | 25 of 25 | 27 of 45 | 2 of 30 | 27% | 5,696 | 83 s |
+| paraphrase-MiniLM-L3-v2, 17.4 million, 384 numbers | 98 | 25 of 25 | 45 of 45 | 28 of 30 | 100% | 457 | 822 s |
+| all-MiniLM-L6-v2, 22.7 million, 384 numbers | 63 | 24 of 25 | 34 of 45 | 5 of 30 | 79% | 222 | 2,394 s |
+
+- No false find in any of the three.
+- Phrase by phrase against the tiny model: 44 phrases were found only with MiniLM-L3 and none only with the tiny model. For MiniLM-L6 it was 15 against 6, which can still be chance (exact two-sided test, p = 0.08).
+- The reason for doubt above says too much: a longer list can hold more about a text, but it does not have to. More numbers alone is not the reason either: the two larger models both return 384 and differ by 35 finds. Training, layers and list length change together here, so the cause is not known.
+- The larger models ran while other work used the computer from time to time, so their times are upper limits. The speeds were measured afterward on an idle computer.
+- All three are small. Models that companies sell as a service were not tested.
