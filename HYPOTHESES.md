@@ -17,7 +17,7 @@ The limit was 40 at first. It was changed to 25, the standard of the page, becau
 
 ## Tuning, before the held-out test
 
-On 40 development phrases (`tests/dev_phrases.txt`, `tests/dev_phrases_2.txt`), 3 attempts, 24 generations at most, words can be changed:
+On 40 development phrases (`tests/dev_phrases.txt`, `tests/dev_phrases_2.txt`), 3 attempts, 24 generations at most, words can be changed (one of the 40 was taken out of its file later, on 30 December 2026, so the files now hold 39):
 
 | Shortlist + small words, drafts | Found | Tests |
 |---|---|---|

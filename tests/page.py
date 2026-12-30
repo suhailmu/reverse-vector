@@ -62,6 +62,11 @@ def steps(pg, name, check, errors):
     for bad, part in (("", "Write a phrase"), ("café 東京", "English letters"), ("one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty more", "limit is 20")):
         pg.fill("#phrase", bad); check(part in text("#problem") and not pg.is_enabled("#play"), f"message for {bad[:12]!r}: {text('#problem')!r}")
     pg.fill("#phrase", "Café — “Rain”"); check(text("#problem") == "" and pg.is_enabled("#play"), "accents, long dashes and curved quotes are read")
+    offered = pg.evaluate("[...document.querySelectorAll('#examples option')].filter(o=>o.value).map(o=>[o.value,o.textContent])")
+    for start, author in (("riverrun, past Eve", "James Joyce"), ("ineluctable modality", "James Joyce"), ("describe the tongue of the woodpecker", "Leonardo da Vinci"), ("hell is other people", "Jean-Paul Sartre"), ("four score and seven", "Abraham Lincoln")):
+        check(any(v.startswith(start) and author in t for v, t in offered), f"offered with its author: {start!r} {author}")
+    check(not any("husband" in t for _, t in offered) and 10 <= len(offered) <= 14, f"the list of phrases: {len(offered)}")
+    check(all("no_cover=true" in l for l in links if "suhailmughal.com" in l), "links to the articles skip the subscribe screen")
     pg.select_option("#examples", "the patient has high blood pressure"); check(pg.input_value("#phrase") == "the patient has high blood pressure", "a phrase can be picked")
 
     pg.fill("#phrase", "My password is orange tiger"); pg.select_option("#speed", "fast"); ready()

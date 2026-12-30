@@ -1,5 +1,5 @@
 # The terminal tool: its file can be read back, and it refuses settings outside the rules.
-import csv, subprocess, sys, tempfile
+import csv, json, re, subprocess, sys, tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -18,4 +18,13 @@ with tempfile.TemporaryDirectory() as t:
     check(rows[1][10] == 'say "hello, world" now' and rows[2][:2] == ["1", "1"], f"the phrase comes back as it was: {rows[1][10]!r}")
     for bad in ((0, "change", 1), (11, "change", 1), (1, "change", 0), (1, "change", 41), (1, "chance", 1)):
         r = solve(*bad); check(r.returncode == 1 and r.stderr, f"{bad} is refused with a message, exit code {r.returncode}")
-print(f"test_solve: 7 checks, {failed} failed"); sys.exit(failed > 0)
+# Every phrase that the page offers is found with the settings the page starts with.
+page = (ROOT / "web/index.html").read_text()
+start = {k: re.search(rf'id="{k}" type="range"[^>]*value="(\d+)"', page)[1] for k in ("count", "last")}
+offered = [p[0] for p in json.loads(re.search(r"const EXAMPLES=(\[.*?\]);", page, re.S)[1])]
+with tempfile.TemporaryDirectory() as t:
+    phrases, out = Path(t, "p.txt"), Path(t, "o.csv"); phrases.write_text("\n".join(offered) + "\n")
+    subprocess.run([ROOT / "build/solve", ROOT / "models/tiny.rvm", phrases, start["count"], "change", start["last"], out], capture_output=True, check=True)
+    rows = list(csv.DictReader(open(out))); lost = [r["phrase"] for r in rows if r["exact"] != "1"]
+    check(len(rows) == len(offered) and not lost, f"offered phrases that are not found: {lost}")
+print(f"test_solve: 8 checks, {failed} failed"); sys.exit(failed > 0)
