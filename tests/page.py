@@ -53,6 +53,8 @@ def steps(pg, name, check, errors):
     all_, short, middle, long_, stay = found_in("change_10.csv"), found_in("change_10.csv", 3, 5), found_in("change_10.csv", 6, 8), found_in("change_10.csv", 9, 12), found_in("stay_10.csv")
     said = (f"{all_[1]} phrases", f"{all_[0]} were found exactly", f"all {short[1]} with 3 to 5 words", f"{middle[0]} of {middle[1]} with 6 to 8 words", f"{long_[0]} of {long_[1]} with 9 to 12 words", f"{stay[0]} of {stay[1]}")
     check(short[0] == short[1] and all(x in about for x in said), f"the results on the page are those of the files: {said}")
+    by = pg.inner_text("#by") if pg.locator("#by").count() else ""
+    check("Suhail Mughal" in by and all(any(x in l for l in links) for x in ("https://www.linkedin.com/in/suhail-mughal/", "https://suhailmughal.com")), f"the author, with website and LinkedIn: {by!r}")
     check("stsb-bert-tiny" in about and "30,522" in about and "27,480" in about, "the model is named and described")
 
     for bad, part in (("", "Write a phrase"), ("café 東京", "English letters"), ("one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty more", "limit is 20")):
