@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reverse Vector</title>
+<meta name="description" content="Hide a phrase. A search receives only its 128 numbers and guesses the text, live in your browser.">
+<meta property="og:title" content="Reverse Vector: Guess a Text From Its Embedding">
+<meta property="og:description" content="Hide a phrase. A search receives only its 128 numbers and guesses the text, live in your browser.">
+<meta property="og:type" content="website"><meta property="og:url" content="https://suhailmu.github.io/reverse-vector/">
+<meta property="og:image" content="https://suhailmu.github.io/reverse-vector/share.png"><meta name="twitter:card" content="summary_large_image">
+<style>
+:root{--ink:#142f42;--pen:#123957;--teal:#195853;--mute:#4f625e;--paper:#fcf9f0;--sheet:#fffdf7;--border:#d8d5c5;--rust:#984731;--book:Georgia,'Times New Roman',serif;--sans:system-ui,-apple-system,sans-serif;--mono:ui-monospace,Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font:15px/1.5 var(--sans);background:#f4f2e9}
+main{width:min(1560px,100% - 40px);margin:auto;padding:14px 0 40px}
+h1,h2,h3,p,figure,ol,dl,dd{margin:0;padding:0}
+h1{font:normal clamp(28px,3.4vw,38px)/1.12 var(--book);letter-spacing:-.8px}
+h2{font:normal 20px/1.25 var(--book)}
+h3{font:600 14px/1.4 var(--sans)}
+.intro{color:var(--mute);margin-top:4px}
+button,input[type=text],input[type=number],select{font:500 14px/1.3 var(--sans);color:var(--ink);background:var(--sheet);border:1px solid #929d95;border-radius:6px;min-height:44px;padding:9px 14px}
+button,select,input[type=range],input[type=checkbox],summary,label.tick{cursor:pointer}
+button:hover:not(:disabled){background:#edece4}
+button:disabled,input:disabled,select:disabled{opacity:.5;cursor:default}
+button.primary,button.primary:hover:not(:disabled){background:var(--teal);border-color:var(--teal);color:#fff;min-width:96px}
+:focus-visible{outline:3px solid #a8642c;outline-offset:2px}
+input[type=range]{accent-color:var(--teal);min-height:36px;min-width:0;width:100%}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.card{background:var(--paper);border:1px solid var(--border);border-radius:8px;padding:12px 14px}
+.field{display:flex;align-items:center;gap:9px;font-weight:500;font-size:14px}
+.field output{min-width:2ch;text-align:right;font-variant-numeric:tabular-nums}
+.controls{margin:12px 0}
+.controls .row+.row{margin-top:8px}
+#phrase{flex:1 1 320px;min-width:0;font:normal 20px/1.2 var(--book);padding:7px 12px}
+#examples{flex:0 1 270px;min-width:0}
+fieldset{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+legend{float:left;font-weight:500;font-size:14px;margin-right:2px;padding:0}
+.choice{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 13px;border:1px solid #929d95;border-radius:6px;background:var(--sheet);font-size:14px;font-weight:500;cursor:pointer}
+.choice input{width:17px;height:17px;margin:0;accent-color:var(--teal)}
+.choice:has(input:checked){border-color:var(--teal);background:#dfeae3}
+.choice:has(input:focus-visible){outline:3px solid #a8642c;outline-offset:2px}
+.choice input:focus-visible{outline:none}
+.tick{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:14px}
+.tick input{width:17px;height:17px;margin:0;accent-color:var(--teal);flex:none}
+summary{font-size:14px;font-weight:500}
+#problem{color:var(--rust);font-size:14px;font-weight:500}
+#problem:empty{display:none}
+canvas{display:block;width:100%}
+.note{font-size:13px;color:var(--mute)}
+a{color:var(--teal);text-underline-offset:2px}
+.about{margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px 34px;padding:16px 18px;font-size:14px}
+.about h2{margin-bottom:6px}.about ol{padding-left:20px}.about li{margin-bottom:5px}.about dl{display:grid;grid-template-columns:62px 1fr;gap:5px 10px;margin-top:8px}.about dt{font-weight:600}
+.band{display:grid;grid-template-columns:minmax(0,1.15fr) repeat(3,minmax(0,1fr));gap:8px 22px;align-items:start;margin-bottom:12px}
+.band h3{display:flex;justify-content:space-between;gap:8px;white-space:nowrap}
+.band h3 span{font-weight:400;color:var(--mute);overflow:hidden;text-overflow:ellipsis}
+#hidden{height:46px}
+.pattern{height:58px;margin-top:4px}
+.numbers{font:12px/1.5 var(--mono);color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,400px);gap:12px 14px}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:2px 20px;margin-bottom:4px;min-height:36px}
+#hold{min-height:36px;padding:6px 14px}
+#phrase:read-only{background:#f1eee1}
+#status{font-size:15px;font-weight:500}
+.rail{display:flex;align-items:center;gap:12px;font-size:14px;margin-bottom:6px}
+.rail input{flex:1}
+.rail output{white-space:nowrap;font-variant-numeric:tabular-nums}
+.sheets{display:grid;grid-template-columns:repeat(var(--cols,2),minmax(0,1fr));gap:8px}
+.sheet{min-height:0;padding:0;text-align:left;border:1px solid #e0dccb;border-radius:5px;background:var(--sheet);overflow:hidden;display:block;width:100%}
+.sheet:hover:not(:disabled){background:var(--sheet);border-color:#8b9a94}
+.sheet:disabled{opacity:1}
+.sheet[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.sheet.found{border-color:var(--teal);box-shadow:0 0 0 2px var(--teal)}
+.sheet .head{display:flex;justify-content:space-between;gap:10px;font:500 12px/1 var(--sans);color:var(--mute);padding:7px 10px 0}
+.sheet .head b{font-weight:600;color:var(--ink)}
+.sheet.found .state{color:#fff;background:var(--teal);border-radius:4px;padding:2px 7px;margin:-3px 0 -2px;font-weight:600}
+.side{display:grid;gap:12px;align-content:start}
+#bullseye{aspect-ratio:1;border-radius:6px}
+.tests{list-style:none;font-size:13px;font-variant-numeric:tabular-nums}
+.tests li{display:grid;grid-template-columns:52px minmax(0,1fr) 64px;gap:8px;line-height:23px;border-top:1px solid #ebe7d8;position:relative}
+.tests li span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tests li span:first-child{color:var(--mute)}
+.tests li span:last-child{text-align:right}
+.tests i{position:absolute;left:60px;bottom:0;height:2px;background:var(--teal);opacity:.55}
+.below{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,.8fr);gap:12px 14px;margin-top:12px;align-items:start}
+.scroll{overflow:auto;max-height:300px;border:1px solid var(--border);border-radius:6px;margin-top:8px}
+table{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:5px 9px;border-bottom:1px solid #e6e2d3;vertical-align:top}
+th{position:sticky;top:0;background:#efece0;font-weight:600;white-space:nowrap}
+td.n,th.n{text-align:right;white-space:nowrap}
+mark{background:none;color:var(--rust);font-weight:600}
+#chart{height:250px;margin-top:6px}
+.words{list-style:none;margin-top:8px;font-size:14px;font-variant-numeric:tabular-nums}
+.words li{display:grid;grid-template-columns:minmax(0,7.5em) minmax(0,1fr) 3.4em;gap:10px;align-items:center;line-height:25px}
+.words i{height:9px;background:#6f9c93;border-radius:2px}
+.words li.in i{background:var(--teal)}.words li.in span:first-child{font-weight:600}
+.words span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.words span:last-child{text-align:right}
+#tip{position:absolute;pointer-events:none;background:var(--sheet);border:1px solid #929d95;border-radius:6px;padding:4px 9px;font-size:13px;line-height:1.45;white-space:nowrap;z-index:5}
+.key{display:inline-block;width:11px;height:11px;border-radius:2px;vertical-align:-1px;margin:0 3px 0 8px}
+[hidden]{display:none!important}
+@media(max-width:1120px){.band{grid-template-columns:repeat(2,minmax(0,1fr))}.below{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:940px){.stage{grid-template-columns:minmax(0,1fr)}.sheets{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){main{width:calc(100% - 16px);padding-top:12px}.card{padding:9px}.band{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 10px}.band>:first-child{grid-column:1/-1}.band>:not(:first-child) h3{font-size:12.5px}.band>:nth-child(2) h3 span{display:none}.band>:last-child h3{display:block;overflow:hidden}.band>:last-child h3 span{display:none}.pattern{height:50px}#phrase,#examples{flex-basis:100%}.controls .field{flex:1 1 100%}}
+</style>
+</head>
+<body>
+<main>
+<h1>Reverse Vector</h1>
+<p class="intro">A small AI model turns a phrase into 128 numbers, called a vector or an embedding. The search below receives those numbers and may use the model, but it never sees the phrase. It does not run the model backward. It guesses and checks: it writes a text, has the model turn it into a vector, and keeps the text whose vector is closest. Each text that is tried is a test, and one round of tests is a generation. Several attempts run side by side, each from a different first word. The best text of an attempt is its guess. <a href="#about">More about the model and the search</a></p>
+
+<section class="card controls" aria-label="Settings">
+ <div class="row">
+  <label for="phrase" class="field">Hide a phrase</label>
+  <input id="phrase" type="text" maxlength="400" autocomplete="off" spellcheck="false" aria-describedby="problem">
+  <select id="examples" aria-label="Or pick a phrase"><option value="">Or pick a phrase</option></select>
+  <button id="play" class="primary" disabled>Start</button>
+  <button id="step" disabled>Next generation</button>
+  <button id="again" disabled>Start over</button>
+ </div>
+ <div class="row">
+  <label class="field" style="flex:0 1 220px">Attempts <input id="count" type="range" min="1" max="10" value="6"><output id="countText" for="count">6</output></label>
+  <fieldset><legend>Words in a guess</legend><label class="choice"><input type="radio" name="words" value="change" checked> may change</label><label class="choice"><input type="radio" name="words" value="stay"> stay (only add words)</label></fieldset>
+  <label class="field">Speed <select id="speed"><option value="slow">Slow</option><option value="normal" selected>Normal</option><option value="fast">Fast</option></select></label>
+  <label class="field" style="flex:0 1 300px;white-space:nowrap">Stop after <input id="last" type="range" min="1" max="40" value="25"><output id="lastText" for="last">25 generations</output></label>
+ </div>
+ <p id="problem" role="alert"></p>
+</section>
+
+<section class="card band" aria-label="The vectors">
+ <div><h3>Hidden phrase <span>the search never sees this</span></h3><canvas id="hidden" role="img"></canvas><p class="numbers" id="numbers"></p></div>
+ <div><h3>Its vector <span>what the search receives</span></h3><canvas id="patternTarget" class="pattern" role="img"></canvas></div>
+ <div><h3 id="guessTitle">Vector of the guess</h3><canvas id="patternGuess" class="pattern" role="img"></canvas></div>
+ <div><h3>Difference <span id="similarity"></span></h3><canvas id="patternGap" class="pattern" role="img"></canvas></div>
+</section>
+
+<div class="stage">
+<section class="card" aria-label="The attempts">
+ <div class="top"><p id="status" role="status">Loading the model…</p><span class="row"><span class="note" id="counter"></span><button id="hold" hidden>Pause</button></span></div>
+ <p class="note" style="margin-bottom:6px">Pencil: a test, with how much closer (+) or farther (−) it is than the guess. <b style="color:var(--rust)">Red ink</b>: a new word in the guess. <b style="color:var(--pen)">Blue ink</b>: a word that was kept. On the right: the cosine similarity to the hidden phrase, a number that is 1 when the two vectors are the same.</p>
+ <div class="sheets" id="sheets" role="group" aria-label="One sheet for each attempt. Select one to see its details."></div>
+ <div class="rail" style="margin:6px 0 0"><label for="when">Generation</label><input id="when" type="range" min="0" max="1" value="0" disabled><output id="whenText" for="when">0</output></div>
+</section>
+<div class="side">
+<section class="card" aria-labelledby="mapTitle">
+ <h2 id="mapTitle">Every test is a dot</h2>
+ <canvas id="bullseye" role="img"></canvas>
+ <p class="note">The hidden phrase is the center, and the rings show the similarity. Only the distance from the center is exact. The direction is a flat view of 128 dimensions, so the line of an attempt can jump sideways.</p>
+</section>
+<section class="card" aria-labelledby="testsTitle">
+ <h2 id="testsTitle" style="margin-bottom:6px">Some of the latest tests</h2>
+ <p class="tests" aria-hidden="true" style="color:var(--mute);display:grid;grid-template-columns:52px minmax(0,1fr) 64px;gap:8px"><span>Attempt</span><span>Text</span><span style="text-align:right">Similarity</span></p>
+ <ol class="tests" id="tests"></ol>
+</section>
+</div>
+</div>
+
+<div class="below">
+<section class="card" aria-labelledby="oneTitle">
+ <div class="row" style="justify-content:space-between"><h2 id="oneTitle">Attempt 1</h2><label class="tick" style="min-height:28px"><input type="checkbox" id="follow" checked> Follow the closest attempt</label></div>
+ <div class="scroll" tabindex="0" role="region" aria-label="All generations of the selected attempt"><table><thead><tr><th class="n">Generation</th><th>Guess</th><th class="n">Similarity</th><th class="n">Tests</th></tr></thead><tbody id="history"></tbody></table></div>
+</section>
+<section class="card" aria-labelledby="chartTitle">
+ <h2 id="chartTitle">Similarity in each generation</h2>
+ <canvas id="chart" role="img"></canvas>
+ <p class="note">Thick line: the selected attempt. The scale is stretched near 1, like the rings.</p>
+</section>
+<section class="card" aria-labelledby="wordsTitle">
+ <h2 id="wordsTitle">Closest single words</h2>
+ <ol class="words" id="closest"></ol>
+ <p class="note" id="wordsNote"></p>
+</section>
+</div>
+<details class="card" style="margin-top:12px"><summary style="padding:0">Show the numbers in both vectors</summary><div class="scroll" tabindex="0" role="region" aria-label="The numbers in both vectors"><table><thead><tr><th class="n">Place</th><th class="n">Hidden phrase</th><th class="n">Guess</th><th class="n">Product</th></tr></thead><tbody id="values"></tbody></table></div><p class="note" style="margin-top:6px">The cosine similarity is the sum of the products. Both vectors have length 1, so it is 1 when they are the same.</p></details>
+<section class="card about" id="about" aria-label="About this page">
+ <div>
+  <h2>About the model</h2>
+  <p>The embedding model is <a href="https://huggingface.co/sentence-transformers-testing/stsb-bert-tiny-safetensors" target="_blank" rel="noopener">stsb-bert-tiny</a>, a very small public version of BERT, a language model that Google published in 2018. It was made from bert-tiny (MIT License), which comes from Google's BERT (Apache 2.0 License). Its own page states no license.</p>
+  <dl>
+   <dt>Size</dt><dd>2 layers and 4.4 million parameters, the numbers that were set in training. It takes 5 MB in this page.</dd>
+   <dt>Reads</dt><dd>English text. Capitals make no difference. The text is split into words and pieces of words from a list of 30,522 entries. The search uses 27,480 of them: those made only of the letters a to z, of digits, or of one punctuation mark.</dd>
+   <dt>Returns</dt><dd>128 numbers for each text, however short or long it is.</dd>
+   <dt>Runs</dt><dd>In this browser, in C++ compiled to WebAssembly. The phrase is not sent anywhere.</dd>
+  </dl>
+ </div>
+ <div>
+  <h2>How a guess is made</h2>
+  <ol>
+   <li>The model turns each of 27,480 words and pieces into a vector. Attempt 1 starts with the word whose vector is closest to the vector of the hidden phrase, attempt 2 with the second closest, and so on.</li>
+   <li>In each generation, an attempt makes new texts from its best three texts, with one change each: it adds, replaces, removes or moves a word, or swaps two words. With the setting "stay," it has one text and only adds words.</li>
+   <li>There are too many words to test them all at each place, so a quick estimate picks at most 50 of them.</li>
+   <li>The model turns each new text into a vector. The three closest texts are kept, and the best one is written in ink.</li>
+  </ol>
+  <p>The search has no knowledge of grammar and uses no other AI model. Only the similarity leads it.</p>
+ </div>
+ <div>
+  <h2>How often it works</h2>
+  <p>In a test with 100 phrases that were not used while the search was built, ten attempts and at most 25 generations, 67 were found exactly: all 25 with 3 to 5 words, 36 of 45 with 6 to 8 words, and 6 of 30 with 9 to 12 words. When words had to stay, 7 of 100 were found.</p>
+  <h2 style="margin-top:14px">Code and article</h2>
+  <p>The code, the exact rules and all results are on <a href="https://github.com/suhailmu/reverse-vector" target="_blank" rel="noopener">GitHub</a>, with the credits for the handwriting fonts. Articles are on <a href="https://suhailmughal.com" target="_blank" rel="noopener">suhailmughal.com</a>.</p>
+ </div>
+</section>
+</main>
+<div id="tip" hidden></div>
+<script type="text/plain" id="model"></script>
+<script src="core.js" id="core"></script>
+<script>
+"use strict";
+const EXAMPLES=["my password is orange tiger","meet me at the station at noon","the patient has high blood pressure","we will announce the merger on friday","i am leaving my husband","he was born in london in 1984","all happy families are alike","the volcano erupted without any warning","she is allergic to peanuts and penicillin","please cancel my order and refund the money"];
+const SEED=7319, LONGEST=20, INK="#123957", RUST="#984731", TEAL="#195853", PENCIL="#5a6361", MUTE="#4f625e";
+const PACE={slow:{test:3200,write:2.6,flick:650,hold:700},normal:{test:1400,write:1.15,flick:320,hold:320},fast:{test:0,write:.16,flick:90,hold:0}};
+const el=id=>document.getElementById(id), calm=matchMedia("(prefers-reduced-motion: reduce)");
+const show=v=>{const s=Math.min(1,v);return s>=.99995&&s<.999999?"0.9999":s.toFixed(4)}, count=n=>n.toLocaleString("en-US");
+
+// Runs in each worker. It receives the target vector and never the phrase.
+function searcher(){
+ let core,queue=[],run=0,busy=false;
+ const floats=(p,n)=>core.HEAPF32.slice(p/4,p/4+n), text=(name,...a)=>core.ccall(name,"string",a.map(v=>typeof v),a);
+ const work=()=>{
+  busy=true;const job=queue.shift();
+  if(!job){busy=false;return}
+  const i=job.number,ran=core._rv_test(i,96);
+  if(ran){
+   const data=floats(core._rv_results(i,job.from),3*ran);let best=0;
+   for(let k=1;k<ran;k++)if(data[3*k]>data[3*best])best=k;
+   postMessage({is:"tests",run,number:i,data,best,sample:text("rv_test_text",i,job.from+best),similarity:data[3*best]},[data.buffer]);
+   job.from+=ran;queue.push(job);
+  }else{
+   core._rv_settle(i);
+   postMessage({is:"settled",run,number:i,text:text("rv_guess",i),similarity:core._rv_likeness(i),vector:floats(core._rv_vector(i),core._rv_size()),at:floats(core._rv_place(i),2),found:!!core._rv_found(i),over:!!core._rv_over(i),tests:job.from});
+  }
+  setTimeout(work,0);
+ };
+ // A failure inside an async function has to reach the page too.
+ onunhandledrejection=e=>{throw e.reason};
+ onmessage=async({data:m})=>{
+  if(m.do==="load"){
+   core=await ReverseCore();const p=core._malloc(m.model.byteLength);core.HEAPU8.set(new Uint8Array(m.model),p);core._rv_load(p,m.model.byteLength);core._free(p);
+   const d=core._rv_size();core._rv_read_words(m.from,m.to);postMessage({is:"words",from:m.from,vectors:floats(core._rv_word_vectors()+4*m.from*d,(m.to-m.from)*d)});
+  }else if(m.do==="table"){core.HEAPF32.set(m.vectors,core._rv_word_vectors()/4);postMessage({is:"ready"})}
+  else if(m.do==="begin"){run=m.run;queue=[];core._rv_clear();core.HEAPF32.set(m.target,core._rv_target()/4);for(const i of m.numbers)core._rv_begin(i,+m.stay,m.seed)}
+  else if(m.do==="generation"&&m.run===run){for(const i of m.numbers){core._rv_plan(i);queue.push({number:i,from:0})}if(!busy)work()}
+ };
+}
+
+(async()=>{
+const core=await ReverseCore(), D=(()=>{
+ const raw=atob(el("model").textContent.trim()),b=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)b[i]=raw.charCodeAt(i);
+ el("model").textContent="";const p=core._malloc(b.length);core.HEAPU8.set(b,p);core._rv_load(p,b.length);core._free(p);searcher.model=b.buffer;return core._rv_size();
+})();
+const floats=(p,n)=>core.HEAPF32.slice(p/4,p/4+n), text=(name,...a)=>core.ccall(name,"string",a.map(v=>typeof v),a), WORDS=core._rv_words();
+
+// ---- Workers: each reads a part of the dictionary, then all get the whole table.
+const workers=[];
+{
+ const n=Math.max(1,Math.min(8,(navigator.hardwareConcurrency||4)-1)), url=URL.createObjectURL(new Blob([el("core").textContent+";("+searcher+")()"],{type:"text/javascript"}));
+ el("status").textContent=`Reading the dictionary: ${count(WORDS)} words and pieces of words…`;
+ const table=new Float32Array(WORDS*D);let left=n,ready=n;
+ await new Promise((resolve,reject)=>{
+  for(let i=0;i<n;i++){
+   const w=new Worker(url);workers.push(w);w.onerror=e=>reject(new Error(e.message||"a worker did not start"));
+   w.onmessage=({data:m})=>{
+    if(m.is==="words"){table.set(m.vectors,m.from*D);if(!--left){core.HEAPF32.set(table,core._rv_word_vectors()/4);for(const v of workers)v.postMessage({do:"table",vectors:table})}}
+    else if(m.is==="ready"){if(!--ready)resolve()}
+    else heard(m);
+   };
+   w.postMessage({do:"load",model:searcher.model,from:Math.floor(WORDS*i/n),to:Math.floor(WORDS*(i+1)/n)});
+  }
+ });
+}
+
+// ---- State
+let broken=false, run=0, phrase="", target=null, all=[], generation=0, shown=0, running=false, busy=false, over=true, selected=0, stay=false, scan=null, started=0, dirty=true;
+for(const w of workers)w.onerror=e=>fail(e.message||"unknown error");
+const pace=()=>PACE[el("speed").value];
+const lineAt=(a,g)=>{let l=null;for(const x of a.lines)if(x.g<=g)l=x;return l};
+const closest=g=>all.reduce((b,a)=>(lineAt(a,g)?.similarity??-1)>(lineAt(all[b],g)?.similarity??-1)?a.number:b,0);
+
+// ---- Handwriting
+const shapes=new Map();
+function shape(t,hand){
+ const key=hand+"|"+t;let s=shapes.get(key);if(s)return s;
+ const p=core.ccall("rv_write","number",["string","number","number"],[t,hand,SEED])/4,H=core.HEAPF32;let i=p+2;
+ s={width:H[p],strokes:[],length:0};
+ for(let k=0;k<H[p+1];k++){
+  const word=H[i],n=H[i+1],pts=H.slice(i+2,i+2+2*n);i+=2+2*n;let length=0;
+  for(let j=2;j<2*n;j+=2)length+=Math.hypot(pts[j]-pts[j-2],pts[j+1]-pts[j-1]);
+  s.strokes.push({word,pts,length});s.length+=length+40;  // 40: the pen moves to the next stroke
+ }
+ if(shapes.size>1500)shapes.clear();
+ shapes.set(key,s);return s;
+}
+// A stroke is wider when the pen moves down, in three steps.
+const press=(dx,dy)=>{const l=Math.hypot(dx,dy)||1,d=Math.max(0,(dy-.28*dx)/l);return d>.75?2:d>.3?1:0}, WIDE=[10,14,18];
+function paths(s,fresh){
+ const out=[0,1].map(()=>WIDE.map(()=>new Path2D()));
+ for(const {word,pts} of s.strokes){
+  const set=out[fresh[word]?1:0];
+  if(pts.length===2||pts.length===4&&pts[0]===pts[2]&&pts[1]===pts[3]){set[2].moveTo(pts[0],pts[1]);set[2].lineTo(pts[0]+.1,pts[1]);continue}
+  for(let j=2;j<pts.length;j+=2){const b=set[press(pts[j]-pts[j-2],pts[j+1]-pts[j-1])];b.moveTo(pts[j-2],pts[j-1]);b.lineTo(pts[j],pts[j+1])}
+ }
+ return out;
+}
+function inkLine(c,line,x,y,s){
+ c.save();c.translate(x,y);c.scale(s,s);c.lineCap="round";
+ line.paths??=paths(shape(line.text,line.hand),line.fresh);
+ line.paths.forEach((set,f)=>{c.strokeStyle=f?RUST:INK;set.forEach((p,b)=>{c.lineWidth=Math.max(1.2/s,WIDE[b]);c.stroke(p)})});
+ c.restore();
+}
+// Draws the first `part` of a line and returns the place of the pen.
+function writeLine(c,line,x,y,s,part){
+ const w=shape(line.text,line.hand);let left=part*w.length,at=null;
+ c.save();c.translate(x,y);c.scale(s,s);c.lineCap="round";
+ for(const {word,pts,length} of w.strokes){
+  if(left<=0)break;
+  c.strokeStyle=line.fresh[word]?RUST:INK;let go=Math.min(left,length||1);at=[pts[0],pts[1]];
+  for(let j=2;j<pts.length&&go>0;j+=2){
+   const ax=pts[j-2],ay=pts[j-1],dx=pts[j]-ax,dy=pts[j+1]-ay,l=Math.hypot(dx,dy)||.1,q=Math.min(1,go/l);go-=l;at=[ax+dx*q,ay+dy*q];
+   c.lineWidth=Math.max(1.2/s,WIDE[press(dx,dy)]);c.beginPath();c.moveTo(ax,ay);c.lineTo(at[0],at[1]);c.stroke();
+  }
+  left-=length+40;
+ }
+ c.restore();return at&&[x+at[0]*s,y+at[1]*s];
+}
+function pencilLine(c,t,hand,x,y,s,alpha=1){
+ const w=shape(t,hand);w.pencil??=(()=>{const p=new Path2D();for(const {pts} of w.strokes){p.moveTo(pts[0],pts[1]);for(let j=2;j<pts.length;j+=2)p.lineTo(pts[j],pts[j+1])}return p})();
+ c.save();c.translate(x,y);c.scale(s,s);c.lineCap=c.lineJoin="round";c.strokeStyle=PENCIL;c.globalAlpha=alpha;c.lineWidth=Math.max(.9/s,8);c.stroke(w.pencil);c.restore();
+}
+function drawPen(c,x,y){
+ c.save();c.translate(x,y);c.rotate(.62);c.fillStyle="#2b3a42";c.beginPath();c.moveTo(0,0);c.lineTo(-2.6,-9);c.lineTo(2.6,-9);c.fill();
+ c.fillStyle=TEAL;c.beginPath();c.roundRect(-3.2,-36,6.4,27,2);c.fill();c.restore();
+}
+function prepare(canvas){
+ const r=canvas.getBoundingClientRect(),ratio=Math.min(devicePixelRatio||1,2),w=Math.round(r.width*ratio),h=Math.round(r.height*ratio);
+ if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+ const c=canvas.getContext("2d");c.setTransform(ratio,0,0,ratio,0,0);c.clearRect(0,0,r.width,r.height);return [c,r.width,r.height];
+}
+
+// ---- Sheets
+const rowsFor=n=>innerWidth<=560?(n===1?8:n===2?5:3):n<=2?10:n<=4?6:n<=6?4:3;
+function makeSheets(){
+ const n=+el("count").value;el("sheets").replaceChildren();el("sheets").style.setProperty("--cols",n===1?1:2);
+ all=Array.from({length:n},(_,number)=>{
+  const b=document.createElement("button");b.type="button";b.className="sheet";b.disabled=true;
+  b.innerHTML=`<span class="head"><b>Attempt ${number+1}</b><span class="state"></span></span><canvas aria-hidden="true"></canvas>`;
+  const canvas=b.querySelector("canvas");canvas.style.height=rowsFor(n)*(n>6?28:32)+8+"px";
+  b.onclick=()=>{el("follow").checked=false;select(number)};el("sheets").append(b);
+  return {number,button:b,canvas,state:b.querySelector(".state"),lines:[],same:[],tests:[],total:0,phase:"rest",since:0,result:null,trial:null,over:false,found:false,scroll:0,scale:0,draw:true};
+ });
+}
+function drawSheet(a,now){
+ const n=all.length,rows=rowsFor(n),pitch=n>6?28:32,[c,w]=prepare(a.canvas),left=30,right=64,room=w-left-right-10;
+ const live=shown===generation,lines=a.lines.filter(l=>l.g<=shown),testing=live&&a.phase==="test"&&a.trial,items=lines.length+(testing?1:0);
+ let widest=1;for(const l of lines.slice(-rows))widest=Math.max(widest,shape(l.text,a.number).width);
+ if(testing)widest=Math.max(widest,shape(a.trial.text,a.number).width);
+ const wantScroll=Math.max(0,items-rows),wantScale=Math.min(pitch*.3/100,room/widest),ease=calm.matches||!a.scale?1:.22;
+ a.scroll+=(wantScroll-a.scroll)*ease;a.scale+=(wantScale-a.scale)*ease;
+ const moving=Math.abs(wantScroll-a.scroll)>.01||Math.abs(wantScale-a.scale)>.0005;if(!moving){a.scroll=wantScroll;a.scale=wantScale}
+ const y=i=>(i-a.scroll)*pitch+pitch*.74;
+ c.strokeStyle="#e4e6dd";c.lineWidth=1;for(let i=Math.floor(a.scroll);i<=a.scroll+rows;i++){const v=Math.round(y(i)+5)+.5;c.beginPath();c.moveTo(8,v);c.lineTo(w-8,v);c.stroke()}
+ c.strokeStyle="#eed9cf";c.beginPath();c.moveTo(left-5.5,0);c.lineTo(left-5.5,rows*pitch+8);c.stroke();
+ let nib=null;
+ lines.forEach((l,i)=>{
+  if(i<a.scroll-.9||i>a.scroll+rows)return;c.globalAlpha=Math.max(0,Math.min(1,1-1.6*(a.scroll-i)));
+  const writing=live&&a.phase==="write"&&i===lines.length-1,part=writing?Math.min(1,(now-a.since)/a.writes):1;
+  if(writing){c.save();c.globalAlpha=.4;pencilLine(c,l.text,a.number,left,y(i),a.scale,.4);c.restore();nib=writeLine(c,l,left,y(i),a.scale,part)}else inkLine(c,l,left,y(i),a.scale);
+  c.font="500 11px system-ui";c.fillStyle=MUTE;c.textAlign="right";c.fillText(l.g,left-9,y(i));
+  if(part===1){c.font=(i===lines.length-1?"600":"400")+" 13px system-ui";c.fillStyle=i===lines.length-1?"#142f42":MUTE;c.fillText(show(l.similarity),w-10,y(i))}
+ });
+ c.globalAlpha=1;
+ if(testing){pencilLine(c,a.trial.text,a.number,left,y(items-1),a.scale);
+  // Pencil numbers say how much closer or farther this test is than the guess above it.
+  const than=lines.at(-1),gap=than?a.trial.similarity-than.similarity:0;
+  c.font="500 13px system-ui";c.fillStyle=than&&gap>0?TEAL:PENCIL;c.textAlign="right";c.fillText(than?(gap<0?"\u2212":"+")+Math.abs(gap).toFixed(4):show(a.trial.similarity),w-10,y(items-1))}
+ if(nib&&!calm.matches)drawPen(c,...nib);
+ const l=lineAt(a,shown),state=!l?"":a.found&&live&&a.phase==="rest"?"Found":a.phase==="test"&&live?(a.live?`testing ${count(a.live)}`:"testing"):live&&a.over&&a.phase==="rest"&&!a.found?"no closer guess found":"";
+ if(a.state.textContent!==state)a.state.textContent=state;
+ a.button.classList.toggle("found",state==="Found");
+ a.button.setAttribute("aria-label",`Attempt ${a.number+1}`+(l?`: ${l.text}. Cosine similarity ${show(l.similarity)}. ${state}`:", no guess yet"));
+ return moving;
+}
+
+// ---- Bullseye. Distance: the angle to the target, stretched near the center. Direction: two fixed axes.
+const dots=document.createElement("canvas"), sparks=[], RINGS=[.5,.8,.9,.95,.99,.999];
+const reach=s=>Math.sqrt(Math.min(1,Math.acos(Math.min(1,Math.max(0,s)))/(Math.PI/2)));
+let mapSize=0;
+const place=(s,x,y,R)=>{const l=Math.hypot(x,y)||1,r=reach(s)*R;return [R+12+x/l*r,R+12-y/l*r]};
+function dotsReset(size,ratio){dots.width=dots.height=Math.round(size*ratio);const c=dots.getContext("2d");c.setTransform(ratio,0,0,ratio,0,0);return c}
+function stamp(c,R,data,color,alpha,size=1.5){c.fillStyle=color;c.globalAlpha=alpha;for(let i=0;i<data.length;i+=3){const [x,y]=place(data[i],data[i+1],data[i+2],R);c.fillRect(x-size/2,y-size/2,size,size)}c.globalAlpha=1}
+function redrawDots(){
+ const r=el("bullseye").getBoundingClientRect(),ratio=Math.min(devicePixelRatio||1,2),R=r.width/2-12,c=dotsReset(r.width,ratio);mapSize=r.width;sparks.length=0;
+ if(scan&&shown)stamp(c,R,scan,"#8a9793",Math.max(.1,.34*.75**(shown-1)),1.3);
+ for(let g=Math.max(1,shown-4);g<=shown;g++)for(const a of all)if(a.number!==selected)for(const d of a.tests[g]||[])stamp(c,R,d,"#5f7f8c",.5*.55**(shown-g));
+ for(let g=Math.max(1,shown-4);g<=shown;g++)for(const d of all[selected]?.tests[g]||[])stamp(c,R,d,TEAL,.75*.6**(shown-g));
+}
+function drawBullseye(now){
+ const [c,w]=prepare(el("bullseye")),R=w/2-12,m=w/2;
+ if(Math.abs(mapSize-w)>.5)redrawDots();
+ c.fillStyle="#fffdf7";c.beginPath();c.arc(m,m,R,0,7);c.fill();
+ c.lineWidth=1;c.strokeStyle="#d3d6ca";for(const s of [0,...RINGS]){c.beginPath();c.arc(m,m,reach(s)*R,0,7);c.stroke()}
+ c.drawImage(dots,0,0,w,w);
+ const base=dots.getContext("2d");
+ for(let i=sparks.length-1;i>=0;i--){
+  const p=sparks[i],age=(now-p.t)/420;if(age<0)continue;
+  const mine=p.n===selected,color=mine?TEAL:"#5f7f8c";
+  if(age>=1){base.fillStyle=color;base.globalAlpha=mine?.75:.5;base.fillRect(p.x-.75,p.y-.75,1.5,1.5);base.globalAlpha=1;sparks[i]=sparks[sparks.length-1];sparks.pop();continue}
+  c.globalAlpha=1-.4*age;c.fillStyle=color;const s=4.4-2.9*age;c.beginPath();c.arc(p.x,p.y,s/2,0,7);c.fill();
+ }
+ c.globalAlpha=1;c.font="11px system-ui";c.textAlign="center";
+ let last=-99;for(const s of RINGS){const y=m-reach(s)*R,t=String(s);if(y-last<14)continue;last=y;c.fillStyle="#fffdf7d9";const l=c.measureText(t).width+6;c.fillRect(m-l/2,y-7,l,14);c.fillStyle=MUTE;c.fillText(t,m,y+4)}
+ c.fillStyle=TEAL;c.beginPath();c.arc(m,m,4.5,0,7);c.fill();c.strokeStyle="#fffdf7";c.lineWidth=1.5;c.stroke();
+ const now_=all[selected]?.phase==="test"&&all[selected].trial;
+ if(now_?.at&&shown===generation){const [x,y]=place(now_.similarity,...now_.at,R);c.strokeStyle=INK;c.lineWidth=1.8;c.beginPath();c.arc(x,y,6,0,7);c.stroke()}
+ const order=[...all].sort((a,b)=>(a.number===selected)-(b.number===selected));
+ for(const a of order){
+  const mine=a.number===selected,steps=a.lines.filter(l=>l.g<=shown&&l.at).map(l=>place(l.similarity,l.at[0],l.at[1],R));if(!steps.length)continue;
+  if(mine){c.globalAlpha=.55;c.strokeStyle=INK;c.lineWidth=1.8;c.beginPath();steps.forEach(([x,y],i)=>c[i?"lineTo":"moveTo"](x,y));c.stroke();c.globalAlpha=1}
+  const [x,y]=steps.at(-1);c.beginPath();c.arc(x,y,mine?10:8,0,7);c.fillStyle=mine?INK:"#fffdf7";c.fill();c.strokeStyle=mine?INK:"#5f7f8c";c.lineWidth=1.3;c.stroke();
+  c.fillStyle=mine?"#fff":"#142f42";c.font=`600 ${mine?12:10}px system-ui`;c.textAlign="center";c.fillText(a.number+1,x,y+4-(mine?0:.5));
+ }
+ return sparks.length>0;
+}
+
+// ---- Patterns: one cell for each number
+const mix=(v,top)=>{const t=Math.min(1,Math.abs(v)/top)**.8,to=v<0?[152,71,49]:[25,88,83];return `rgb(${[255,253,247].map((f,i)=>Math.round(f+(to[i]-f)*t)).join()})`};
+let before=null,vector=null,turned=0;
+function pattern(canvas,values,label){
+ const [c,w,h]=prepare(canvas),cols=32,rows=D/cols,cw=w/cols,ch=h/rows,top=target?Math.max(...target.map(Math.abs)):1;
+ c.fillStyle="#f1eee1";c.fillRect(0,0,w,h);
+ if(values)for(let i=0;i<D;i++){c.fillStyle=mix(values[i],top);c.fillRect(i%cols*cw+.5,Math.floor(i/cols)*ch+.5,cw-1,ch-1)}
+ canvas.setAttribute("aria-label",label);
+}
+// Every cell shows a number of a real guess. The new guess takes the place of the old one column by column.
+function drawPatterns(now){
+ const l=all[selected]&&lineAt(all[selected],shown);
+ if((l?.vector??null)!==vector){before=vector;vector=l?.vector??null;turned=now}
+ const part=calm.matches||!before?1:Math.min(1,(now-turned)/420),v=vector&&vector.map((x,i)=>i%32<part*32?x:before[i]);
+ pattern(el("patternGuess"),v,l?`Vector of the guess "${l.text}"`:"No guess yet");
+ pattern(el("patternGap"),v&&target.map((x,i)=>x-v[i]),l?`Difference between the vectors, cosine similarity ${show(l.similarity)}`:"No guess yet");
+ return part<1;
+}
+function drawHidden(){
+ const [c,w,h]=prepare(el("hidden"));if(!phrase)return;const s=shape(phrase,4),k=Math.min(.125,(w-6)/s.width);
+ inkLine(c,{text:phrase,hand:4,fresh:[]},2,h*.66,k);el("hidden").setAttribute("aria-label",phrase);
+}
+
+// ---- Chart, history, words, numbers
+function drawChart(){
+ const [c,w,h]=prepare(el("chart")),L=44,Rt=w-12,T=8,B=h-24,most=Math.max(generation,5);
+ const x=g=>L+(g-1)/(most-1)*(Rt-L),y=s=>T+reach(s)*(B-T);
+ c.font="12px system-ui";c.lineWidth=.8;
+ for(const s of [1,.999,.99,.9,.5]){c.strokeStyle="#dbdfd4";c.fillStyle=MUTE;c.textAlign="right";c.fillText(s,L-7,y(s)+4);c.beginPath();c.moveTo(L,y(s));c.lineTo(Rt,y(s));c.stroke()}
+ c.textAlign="center";const every=most>24?5:most>12?3:1;for(let g=1;g<=most;g+=every)c.fillText(g,x(g),B+17);
+ const line=a=>{c.beginPath();for(let g=1;g<=generation;g++){const l=lineAt(a,g);if(l)c[g>1?"lineTo":"moveTo"](x(g),y(l.similarity))}c.stroke()};
+ for(const a of all)if(a.number!==selected){c.strokeStyle="#6f8a8d";c.lineWidth=1.1;line(a)}
+ if(all[selected]){c.strokeStyle=INK;c.lineWidth=2.6;line(all[selected])}
+ if(generation){c.strokeStyle="#7d8a86";c.lineWidth=1;c.beginPath();c.moveTo(x(shown||1),T);c.lineTo(x(shown||1),B);c.stroke()}
+ const best=all[selected]&&lineAt(all[selected],shown);el("bullseye").setAttribute("aria-label",best?`Attempt ${selected+1} has cosine similarity ${show(best.similarity)} to the hidden phrase`:"No tests yet");
+ el("chart").setAttribute("aria-label",all.filter(a=>a.lines.length).map(a=>`Attempt ${a.number+1}: ${show(lineAt(a,shown)?.similarity??0)}`).join(", ")||"No generations yet");
+}
+function details(){
+ const a=all[selected],l=a&&lineAt(a,shown);
+ for(const b of all)b.button.setAttribute("aria-pressed",b.number===selected&&b.lines.length>0);
+ el("oneTitle").textContent=`Attempt ${selected+1}`;
+ el("guessTitle").textContent=l?`Guess of attempt ${selected+1}`:"Vector of the guess";
+ el("similarity").textContent=l?`cosine similarity ${show(l.similarity)}`:"";
+ el("history").replaceChildren(...(a?[...a.lines,...a.same].filter(x=>x.g<=shown).sort((x,y)=>y.g-x.g):[]).map(x=>{
+  const tr=document.createElement("tr"),cell=(t,n)=>{const d=tr.insertCell();if(n)d.className="n";d.textContent=t;return d};
+  cell(x.g,1);const g=cell(x.text?"":"no closer guess found");if(!x.text)g.style.color=MUTE;x.text?.split(" ").forEach((w,i)=>{if(i)g.append(" ");if(x.fresh[i]){const m=document.createElement("mark");m.textContent=w;g.append(m)}else g.append(w)});
+  cell(show(x.similarity),1);cell(count(x.tests),1);return tr;
+ }));
+ el("values").replaceChildren(...(target?[...target]:[]).map((v,i)=>{const tr=document.createElement("tr"),g=l?.vector[i];for(const t of [i+1,v.toFixed(4),g===undefined?"":g.toFixed(4),g===undefined?"":(v*g).toFixed(4)]){const d=tr.insertCell();d.className="n";d.textContent=t}return tr}));
+ el("when").max=Math.max(1,generation);el("when").value=shown;el("when").disabled=!generation||busy;el("whenText").textContent=generation?`${shown} of at most ${el("last").value}`:"0";
+}
+function closestWords(){
+ const inside=over&&generation?new Set(phrase.split(/[^a-z0-9]+/)):null;
+ el("closest").replaceChildren(...Array.from({length:10},(_,rank)=>{
+  const at=core._rv_closest(rank),word=text("rv_word",at),s=scan[3*at],li=document.createElement("li"),a=document.createElement("span"),bar=document.createElement("i"),b=document.createElement("span");
+  a.textContent=word;bar.style.width=Math.max(0,s)*100+"%";b.textContent=s.toFixed(2);if(inside?.has(word)){li.className="in";li.title="in the hidden phrase"}li.append(a,bar,b);return li;
+ }));
+ el("wordsNote").textContent=`The vector of each of the ${count(WORDS)} words and pieces in the dictionary is compared with the vector of the hidden phrase once. Attempt 1 starts with the closest word, attempt 2 with the second, and so on. A piece is a part of a word, or a letter such as s.`+(inside?" Bold: in the hidden phrase.":"");
+}
+const latest=[];let latestAt=0;
+function drawLatest(){
+ el("tests").replaceChildren(...latest.slice(0,5).map(t=>{
+  const li=document.createElement("li"),n=document.createElement("span"),x=document.createElement("span"),s=document.createElement("span"),i=document.createElement("i");
+  n.textContent=t.number+1;x.textContent=t.sample;s.textContent=show(t.similarity);i.style.width=`calc((100% - 60px)*${(1-reach(t.similarity)).toFixed(3)})`;li.append(n,x,s,i);return li;
+ }));
+}
+function select(i){if(selected!==i){selected=i;redrawDots()}details();drawChart();dirty=true;for(const a of all)a.draw=true}
+
+// ---- The run
+const send=(w,m)=>workers[w].postMessage(m), ofWorker=w=>all.filter(a=>a.number%workers.length===w&&!a.over).map(a=>a.number);
+function heard(m){
+ if(m.run!==run)return;const a=all[m.number],now=performance.now();
+ if(m.is==="tests"){
+  (a.tests[generation]??=[]).push(m.data);a.live+=m.data.length/3;a.total+=m.data.length/3;
+  const R=mapSize/2-12;
+  for(let i=0;i<m.data.length;i+=3){const [x,y]=place(m.data[i],m.data[i+1],m.data[i+2],R);sparks.push({x,y,n:a.number,t:calm.matches?now-1000:now+i*1.1})}
+  a.samples.push(m);latest.unshift(m);latest.length=Math.min(latest.length,12);
+ }else{a.result=m}
+}
+function nextGeneration(){
+ generation++;shown=generation;busy=true;const now=performance.now();started=now;
+ for(const a of all)if(!a.over)Object.assign(a,{phase:"test",since:now,result:null,trial:null,samples:[],live:0,flick:0,chosen:0});
+ redrawDots();workers.forEach((_,w)=>{const numbers=ofWorker(w);if(numbers.length)send(w,{do:"generation",run,numbers})});
+ el("status").textContent=generation===1?`Generation 1 (one round of tests): each attempt starts with one word.`:`Generation ${generation}: ${stay?"adding words":"changing words"}.`;
+ controls();details();wake();
+}
+function settleLine(a,now){
+ const m=a.result,before=a.lines.at(-1);
+ a.over=m.over;a.found=m.found;
+ if(!before||before.text!==m.text){
+  const flags=text("rv_new_words",before?.text??"",m.text);
+  a.lines.push({g:generation,text:m.text,hand:a.number,fresh:[...flags].map(f=>f==="1"),similarity:m.similarity,vector:m.vector,tests:m.tests,at:m.at});
+  a.phase="write";a.since=now;a.writes=calm.matches?1:Math.min(1500,Math.max(380,shape(m.text,a.number).length/9))*pace().write;
+ }else{a.phase="rest";a.same.push({g:generation,similarity:m.similarity,tests:m.tests})}
+ a.trial=null;a.draw=true;
+}
+function fail(why){
+ broken=true;running=busy=false;run++;for(const a of all)Object.assign(a,{phase:"rest",trial:null,draw:true});
+ el("status").textContent="The search has stopped.";el("problem").textContent=`A part of the search failed (${why}). Reload the page to start again.`;controls();details();wake();
+}
+function finish(){
+ over=true;running=false;const winners=all.filter(a=>a.found),winner=winners[0],total=all.reduce((s,a)=>s+a.total,0);
+ if(el("follow").checked||winner)selected=winner?winner.number:closest(generation);
+ if(winner)el("status").textContent=`Found by attempt${winners.length>1?"s":""} ${winners.map(a=>a.number+1).join(", ").replace(/, (\d+)$/," and $1")} in generation ${generation}. The guess "${winner.lines.at(-1).text}" `+(winner.lines.at(-1).text===phrase?"is the hidden phrase, and":"is not the hidden phrase, but")+` all ${D} numbers match (each difference is below 0.000001).`;
+ else{
+  const l=lineAt(all[closest(generation)],generation),have=l.text.split(" "),want=phrase.split(" "),kept=want.filter(w=>{const i=have.indexOf(w);if(i>=0)have.splice(i,1);return i>=0}).length;
+  el("status").textContent=`Not found. The closest guess "${l.text}" has ${kept===want.length?`all ${kept} words`+(have.length?` and ${have.length} more`:" in another order"):`${kept} of the ${want.length} words`}.`+(stay&&kept===want.length&&!have.length?" Words stay, so the order could not be repaired.":"");
+ }
+ el("counter").textContent=`${count(total)} tests`;closestWords();redrawDots();
+}
+function generationDone(){
+ busy=false;
+ if(el("follow").checked){const b=closest(generation);if(b!==selected)selected=b}
+ if(all.some(a=>a.found)||all.every(a=>a.over)||generation>=+el("last").value)finish();
+ redrawDots();details();drawChart();controls();for(const a of all)a.draw=true;
+ if(running)nextGeneration();
+}
+
+let awake=false;
+function wake(){dirty=true;if(!awake){awake=true;requestAnimationFrame(frame)}}
+function frame(now){
+ let again=false;const p=pace();
+ if(busy){
+  again=true;let done=true;
+  for(const a of all){
+   if(a.phase==="test"){
+    done=false;a.draw=true;
+    if(a.samples.length&&!a.chosen&&now-a.flick>(calm.matches?1e9:p.flick)){
+     // With reduced motion the sheet shows one test, without flicker.
+     const m=a.samples.length>6?a.samples.splice(0,a.samples.length-3).at(-1):a.samples.shift();a.trial={text:m.sample,similarity:m.similarity,at:[m.data[3*m.best+1],m.data[3*m.best+2]]};a.flick=now;
+    }
+    if(a.result&&!a.chosen&&now-a.since>=(generation===1?p.test/2:p.test)){
+     // The text that won stays in pencil for a moment. Then the pen writes over it.
+     a.chosen=now;const old=a.lines.at(-1);a.trial=old?.text===a.result.text?null:{text:a.result.text,similarity:a.result.similarity,at:a.result.at};
+    }
+    if(a.chosen&&now-a.chosen>=(a.trial?p.hold:0))settleLine(a,now);
+   }else if(a.phase==="write"){done=false;a.draw=true;if(now-a.since>=a.writes){a.phase="rest";if(a.number===selected){details();drawChart()}}}
+  }
+  if(now-latestAt>p.flick*1.6){latestAt=now;drawLatest()}
+  el("counter").textContent=`${count(all.reduce((s,a)=>s+a.total,0))} tests`;
+  if(done)generationDone();
+ }
+ for(const a of all)if(a.draw||dirty){a.draw=drawSheet(a,now)||busy&&a.phase!=="rest";again||=a.draw}
+ again=drawBullseye(now)||again;again=drawPatterns(now)||again;
+ dirty=false;
+ if(again||busy)requestAnimationFrame(frame);else awake=false;
+}
+
+// ---- Controls
+const plain=t=>t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[\u2018\u2019\u201b]/g,"'").replace(/[\u201c\u201d]/g,'"').replace(/[\u2013\u2014]/g,"-").replace(/\u2026/g,"...").trim();
+function check(){
+ const t=plain(el("phrase").value);let bad="";
+ if(!t)bad="Write a phrase, or pick one from the list.";
+ else if(/[^\x20-\x7e]/.test(t))bad="This model knows English letters, digits and common punctuation marks only.";
+ else if(text("rv_as_read",t).includes("[UNK]"))bad="The model cannot read a part of this phrase.";
+ else{const n=core.ccall("rv_count_tokens","number",["string"],[t]);if(n>LONGEST)bad=`This phrase has ${n} words and pieces of words. The limit is ${LONGEST}.`}
+ el("problem").textContent=bad;el("phrase").setAttribute("aria-invalid",!!bad);return bad?null:text("rv_as_read",t);
+}
+function controls(){
+ const fine=!!phrase&&!broken,ended=over&&!!generation,locked=!!generation&&!ended;
+ el("play").textContent=el("hold").textContent=running?"Pause":generation?"Continue":"Start";
+ el("play").hidden=el("step").hidden=ended;el("hold").hidden=!locked;
+ el("play").disabled=!fine;el("step").disabled=!fine||running||busy;el("hold").disabled=!fine;el("again").disabled=!generation||broken;
+ const fixed=locked||broken;el("phrase").readOnly=fixed;el("examples").disabled=el("count").disabled=fixed;for(const r of document.querySelectorAll("[name=words]"))r.disabled=fixed;
+ for(const a of all)a.button.disabled=!a.lines.length&&!generation;
+}
+function reset(){
+ run++;running=busy=false;generation=shown=selected=0;over=false;stay=document.querySelector("[name=words]:checked").value==="stay";latest.length=0;
+ el("countText").textContent=el("count").value;el("lastText").textContent=el("last").value+(el("last").value==="1"?" generation":" generations");
+ phrase=check()||"";makeSheets();target=null;scan=null;
+ if(phrase){
+  target=floats(core.ccall("rv_embed","number",["string"],[phrase]),D);core.HEAPF32.set(target,core._rv_target()/4);
+  scan=floats(core._rv_scan(SEED),3*WORDS);closestWords();
+  workers.forEach((_,w)=>send(w,{do:"begin",run,target,numbers:ofWorker(w),stay,seed:SEED}));
+  el("numbers").textContent=`[${[...target].slice(0,12).map(v=>v.toFixed(3)).join(", ")}, …]`;el("status").textContent="Ready. Press Start.";
+ }else{el("closest").replaceChildren();el("numbers").textContent="";el("status").textContent="Waiting for a phrase."}
+ el("counter").textContent="";pattern(el("patternTarget"),target,phrase?"Vector of the hidden phrase":"No phrase");
+ drawHidden();drawLatest();redrawDots();details();drawChart();controls();wake();
+}
+el("hold").onclick=()=>el("play").click();
+// The handwriting has to be in view when it starts.
+function look(){if(el("sheets").getBoundingClientRect().bottom>innerHeight)document.querySelector(innerWidth>940?".band":".stage").scrollIntoView({block:"start",behavior:calm.matches?"auto":"smooth"})}
+el("play").onclick=()=>{if(!generation)look();if(running){running=false;controls()}else{running=true;if(!busy)nextGeneration();controls()}};
+el("step").onclick=()=>nextGeneration();
+el("again").onclick=reset;
+el("phrase").oninput=()=>{el("examples").value="";reset()};
+el("phrase").onkeydown=e=>{if(e.key==="Enter"&&!el("play").disabled&&!generation)el("play").click()};
+el("examples").append(...EXAMPLES.map(t=>new Option(t,t)));
+el("examples").onchange=()=>{if(el("examples").value){el("phrase").value=el("examples").value;reset()}};
+el("count").oninput=reset;for(const r of document.querySelectorAll("[name=words]"))r.onchange=reset;
+el("last").oninput=()=>{el("lastText").textContent=el("last").value+(el("last").value==="1"?" generation":" generations");if(!generation||broken)return;
+ if(over&&!all.some(a=>a.found)&&!all.every(a=>a.over)&&generation<+el("last").value){over=false;el("status").textContent=`Generation ${generation} is done. Press Continue.`}
+ else if(!over&&!busy&&generation>=+el("last").value)finish();
+ controls();details();for(const a of all)a.draw=true;wake()};
+el("when").oninput=()=>{running=false;shown=+el("when").value;if(el("follow").checked)selected=closest(shown);redrawDots();details();drawChart();controls();wake()};
+el("follow").onchange=()=>{if(el("follow").checked)select(closest(shown));wake()};
+el("sheets").addEventListener("click",wake);
+addEventListener("resize",()=>{for(const a of all)a.canvas.style.height=rowsFor(all.length)*(all.length>6?28:32)+8+"px";pattern(el("patternTarget"),target,"Vector of the hidden phrase");drawHidden();drawChart();redrawDots();wake()});
+for(const id of ["patternTarget","patternGuess","patternGap"]){
+ const c=el(id);c.onpointermove=e=>{
+  if(!target)return;const r=c.getBoundingClientRect(),i=Math.min(31,Math.floor((e.clientX-r.left)/r.width*32))+32*Math.min(D/32-1,Math.floor((e.clientY-r.top)/r.height*(D/32))),l=lineAt(all[selected],shown),t=el("tip");
+  t.textContent=`Number ${i+1}: hidden phrase ${target[i].toFixed(3)}`+(l?`, guess ${l.vector[i].toFixed(3)}`:"");t.hidden=false;t.style.left=Math.min(e.pageX+12,document.documentElement.clientWidth-t.offsetWidth-8)+"px";t.style.top=e.pageY+16+"px";
+ };c.onpointerleave=()=>el("tip").hidden=true;
+}
+// A link can fill in the settings and start, for example ?phrase=rain+again&attempts=10&words=stay&run
+const link=new URLSearchParams(location.search);
+el("phrase").value=(link.get("phrase")||EXAMPLES[0]).slice(0,400);
+if(+link.get("attempts")>=1)el("count").value=link.get("attempts");
+if(link.get("words")==="stay")document.querySelector("[name=words][value=stay]").checked=true;
+if(PACE[link.get("speed")])el("speed").value=link.get("speed");
+over=false;reset();
+if(link.has("run")&&!el("play").disabled)el("play").click();
+})().catch(e=>{el("status").textContent="The search cannot run.";el("problem").textContent=`The page could not start (${e.message||e}). Reload it, or try another browser.`;console.error(e)});
+</script>
+</body>
+</html>
